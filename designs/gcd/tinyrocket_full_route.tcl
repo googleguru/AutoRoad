@@ -59,7 +59,7 @@ add_global_connection -defer_connection -net {VDD} -inst_pattern {.*} -pin_patte
 add_global_connection -defer_connection -net {VDD} -inst_pattern {.*} -pin_pattern {^VDDPE$} -power
 add_global_connection -defer_connection -net {VDD} -inst_pattern {.*} -pin_pattern {^VDDCE$} -power
 add_global_connection -defer_connection -net {VSS} -inst_pattern {.*} -pin_pattern {^VSS$} -ground
-add_global_connection -defer_connection -net {VSS} -inst_pattern {.*} -pin_pattern {^VSSE$} ground
+add_global_connection -defer_connection -net {VSS} -inst_pattern {.*} -pin_pattern {^VSSE$} -ground
 global_connect
 
 source $TEST_DIR/Nangate45/Nangate45.pdn.tcl

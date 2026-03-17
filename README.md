@@ -1,51 +1,99 @@
-# 🛣️ OpenROAD AI Assistant - Project Guide
+<div align="center">
+  <img src="https://socialify.git.ci/googleguru/AutoRoad/image?description=1&font=Inter&name=1&pattern=Circuit+Board&theme=Dark" alt="AutoRoads Hero" />
+  
+  # 🛣️ AutoRoads: OpenROAD AI Assistant
+  
+  **An automated EDA (Electronic Design Automation) flow execution engine paired with an AI RAG (Retrieval Augmented Generation) system.**
+  
+  [![OpenROAD](https://img.shields.io/badge/OpenROAD-Flow-0052cc?style=for-the-badge&logo=opsgenie&logoColor=white)](#)
+  [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#)
+  [![WSL](https://img.shields.io/badge/WSL-Ubuntu_24.04-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](#)
+  
+  ---
+</div>
 
-This project combines an AI RAG (Retrieval Augmented Generation) system with automated EDA (Electronic Design Automation) flow execution. Below is a guide on which scripts to run for different tasks.
+## 🤖 The AI Assistant (Web & CLI)
+
+The project features a full Python backend that interacts with OpenROAD documentation and generates Tcl snippets automatically.
+
+### Server & Single-Run CLI
+
+```bash
+# Start the FastAPI Web Server (Available at localhost:8000)
+python run.py
+
+# Single-Run Mode: Ask a terminal question directly
+python run.py "How do I define a floorplan in OpenROAD?"
+
+# Explanation Mode: Analyze and optimize a Tcl script
+python run.py --run snippet.tcl
+```
 
 ---
 
-## 🤖 1. The AI Assistant (Web & CLI)
-Use these to interact with the OpenROAD documentation and generate/run Tcl snippets.
+## 🎨 Design Execution (The "Visual" Flows)
 
-| File | Command | Description |
-| :--- | :--- | :--- |
-| **`run.py`** | `python run.py` | **Start the Web Server.** Access the AI UI at [localhost:8000](http://localhost:8000). |
-| **`run.py`** | `python run.py "query"` | **Single Run CLI.** Ask a question about OpenROAD directly from terminal. |
-| **`run.py`** | `python run.py --run snippet.tcl` | **Explanation Mode.** Analyzing a Tcl script and providing optimizations. |
-
----
-
-## 🎨 2. Design Execution (The "Visual" Flows)
-These scripts run full RTL-to-GDSII pipelines and launch the OpenROAD GUI to see the layouts.
-
-### 🔳 42-Macro MPW Shuttle (Wafer View)
-*Replicates the dense "blocky" look of EFabless MPW tapeout wafers.*
-1. **`designs/gcd/generate_mpw.py`**: Run this first (Windows) to generate the procedurally placed 42-SRAM grid.
-2. **`designs/gcd/run_mpw.sh`**: Run this in **WSL** (`bash run_mpw.sh`). It executes the flow and opens the GUI.
+Run full **RTL-to-GDSII** pipelines and launch the OpenROAD GUI effortlessly using WSL. It automatically handles placements, floorplanning, CTS, and detailed routing.
 
 ### 🚀 TinyRocket (SoC View)
 *A full RISC-V SoC with integrated SRAM macros and standard cells.*
-*   **`designs/gcd/setup_and_run.sh`**: Run this in **WSL**. It will run the `tinyrocket_full_route.tcl` flow and launch the GUI.
+
+The `setup_and_run.sh` script automatically:
+1. Loads the libraries and reads the synthesized `.v` netlist
+2. Executes the full layout flow (Floorplan → Place → CTS → Route)
+3. Opens the OpenROAD GUI with the loaded design, including **Liberty (.lib)** files so you can view power and congestion **heatmaps**.
+
+**Run the TinyRocket layout flow:**
+```bash
+wsl bash designs/gcd/setup_and_run.sh
+```
+
+**What the flow code looks like (Tcl Snapshot):**
+```tcl
+# ── 3. Apply timing constraints ──────────────────────────────
+read_sdc /tmp/tinyrocket_simple.sdc
+
+# ── 4. Floorplan ─────────────────────────────────────────────
+initialize_floorplan \
+    -die_area  {0 0 500 500} \
+    -core_area {10 10 490 490} \
+    -site      FreePDK45_38x28_10R_NP_162NW_34O
+
+# ── 8. Power Distribution Network (PDN) ──────────────────────
+add_global_connection -defer_connection -net {VSS} -inst_pattern {.*} -pin_pattern {^VSSE$} -ground
+global_connect
+pdngen
+```
 
 ---
 
-## ⚙️ 3. Backend & API
+## ⚙️ Backend & API
 For developers looking to integrate the OpenROAD flow into other applications via REST.
 
-| File | Description |
+| Module | Description |
 | :--- | :--- |
-| **`backend/openroad_flow.py`** | Core Python module that handles the "Single-Run" logic (Tcl generation -> Subprocess -> Log Parsing). |
-| **`backend/main.py`** | FastAPI entry point where the `/api/run-flow` endpoint is defined. |
-| **`test_run.py`** | A standalone local test script to verify that the Python API can talk to the OpenROAD engine correctly. |
+| <kbd>backend/openroad_flow.py</kbd> | Core module bridging "Single-Run" logic (Tcl generation → Subprocess → Log Parsing). |
+| <kbd>backend/main.py</kbd> | FastAPI entry point, exposing `/api/run-flow` endpoint. |
+| <kbd>test_run.py</kbd> | Standalone script verifying the API talks to the OpenROAD engine correctly. |
 
 ---
 
 ## 🛠️ Environment Requirements
-- **WSL (Ubuntu)**: Required for running the actual OpenROAD binary.
-- **X-Server (e.g., VcXsrv or GWSL)**: Must be running on Windows for the GUI to appear.
-- **PDKs**: Assumes Nangate45 and Sky130 tracks are available in `/home/rishit/OpenROAD/test`.
+- **WSL (Ubuntu 22.04 / 24.04)**: Required for executing the compiled OpenROAD binary.
+- **X-Server**: `VcXsrv`, `GWSL`, or `Xming` MUST be running on Windows for the GUI to appear. We set `DISPLAY=:0` automatically.
+- **Python Dependencies**: Found in `requirements.txt` (or handled gracefully by `run.py`).
 
----
+### OpenROAD Installation Snapshot (Ubuntu 24.04 WSL)
+If you don't have OpenROAD installed natively in WSL, you can install the pre-built `26Q1` `.deb` binary. You'll need `libpython3.10` and `libyaml-cpp0.7` which aren't default in Ubuntu 24.04. Our companion script fixes this:
 
-> [!TIP]
-> If you encounter a `DISPLAY` error, ensure you have set `export DISPLAY=:0` in your WSL terminal before running any `.sh` script.
+```bash
+# 1. Provide Ubuntu 22.04 dependencies to Ubuntu 24.04
+sudo add-apt-repository -y ppa:deadsnakes/ppa
+sudo apt-get install -y libpython3.10 libyaml-cpp-dev
+
+# 2. Link legacy YAML library
+sudo ln -sf /usr/lib/x86_64-linux-gnu/libyaml-cpp.so.0.8 /usr/lib/x86_64-linux-gnu/libyaml-cpp.so.0.7
+
+# 3. Install OpenROAD
+sudo dpkg -i /tmp/openroad.deb
+```
