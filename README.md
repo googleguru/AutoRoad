@@ -97,3 +97,15 @@ sudo ln -sf /usr/lib/x86_64-linux-gnu/libyaml-cpp.so.0.8 /usr/lib/x86_64-linux-g
 # 3. Install OpenROAD
 sudo dpkg -i /tmp/openroad.deb
 ```
+### To get the Single Run code of CHIP GUI with heat maps 
+```bash
+wsl bash designs/gcd/setup_and_run.sh
+```
+
+### 🖼️ Output Snapshots
+
+**Base Routing Layout**
+<img src="./assets/base_layout.png" width="900" alt="Base Chip Layout">
+
+**Dynamic Density & IR Drop Heatmaps Overlay**
+<img src="./assets/heatmap_layout.png" width="900" alt="Heatmap Overlay">
